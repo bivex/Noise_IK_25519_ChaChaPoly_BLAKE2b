@@ -74,6 +74,8 @@ const NoiseMeshReplayFilter *noise_mesh_session_get_replay_filter(
 
 void noise_mesh_session_zeroize_sensitive(NoiseMeshSession *session);
 
+int noise_mesh_session_get_next_action(const NoiseMeshSession *session);
+
 #ifdef __cplusplus
 }
 #endif
