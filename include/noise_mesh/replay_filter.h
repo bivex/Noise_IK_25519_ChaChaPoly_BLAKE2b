@@ -22,6 +22,7 @@ extern "C" {
 typedef struct {
   uint64_t highest_nonce;
   uint64_t window[REPLAY_WINDOW_BITS / 64];
+  int initialized;
 } NoiseMeshReplayFilter;
 
 void noise_mesh_replay_filter_init(NoiseMeshReplayFilter *filter);

@@ -25,6 +25,7 @@ void noise_mesh_replay_filter_init(NoiseMeshReplayFilter *filter)
     return;
   }
   memset(filter, 0, sizeof(NoiseMeshReplayFilter));
+  filter->initialized = 0;
 }
 
 NoiseMeshResult noise_mesh_replay_filter_check(
@@ -37,6 +38,16 @@ NoiseMeshResult noise_mesh_replay_filter_check(
 
   if (filter == NULL) {
     return NOISE_MESH_ERR_INVALID_PARAM;
+  }
+
+  if (!filter->initialized) {
+    filter->highest_nonce = nonce;
+    filter->initialized = 1;
+    index = 0;
+    bit_pos = 0;
+    mask = 1ULL << 0;
+    filter->window[0] |= mask;
+    return NOISE_MESH_OK;
   }
 
   if (nonce == filter->highest_nonce) {
