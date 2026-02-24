@@ -16,6 +16,7 @@
 #include "noise_mesh/session.h"
 #include <noise/protocol.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 #include <time.h>
 
@@ -254,6 +255,7 @@ NoiseMeshResult noise_mesh_session_handshake_read(
   if (session->state == NOISE_MESH_STATE_INIT) {
     err = noise_handshakestate_start(session->handshake);
     if (err != NOISE_ERROR_NONE) {
+      fprintf(stderr, "Failed to start handshake: %d\n", err);
       return NOISE_MESH_ERR_CRYPTO_FAILED;
     }
     session->state = NOISE_MESH_STATE_HANDSHAKE_IN_PROGRESS;
@@ -261,6 +263,7 @@ NoiseMeshResult noise_mesh_session_handshake_read(
 
   session->action = noise_handshakestate_get_action(session->handshake);
   if (session->action != NOISE_ACTION_READ_MESSAGE) {
+    fprintf(stderr, "Expected read action but got: %d\n", session->action);
     return NOISE_MESH_ERR_NOT_READY;
   }
 
@@ -277,6 +280,7 @@ NoiseMeshResult noise_mesh_session_handshake_read(
   }
 
   if (err != NOISE_ERROR_NONE) {
+    fprintf(stderr, "Handshake read_message failed with noise error: %d\n", err);
     if (err == NOISE_ERROR_MAC_FAILURE) {
       session->state = NOISE_MESH_STATE_CLOSED;
     }
@@ -322,6 +326,7 @@ static NoiseMeshResult complete_handshake(NoiseMeshSession *session)
   }
 
   session->state = NOISE_MESH_STATE_TRANSPORT;
+  session->action = NOISE_ACTION_NONE;
   return NOISE_MESH_OK;
 }
 
@@ -465,4 +470,17 @@ const NoiseMeshReplayFilter *noise_mesh_session_get_replay_filter(
     return NULL;
   }
   return &session->replay_filter;
+}
+
+int noise_mesh_session_get_next_action(const NoiseMeshSession *session)
+{
+  if (session == NULL) {
+    return NOISE_ACTION_FAILED;
+  }
+
+  if (session->handshake != NULL) {
+    return noise_handshakestate_get_action(session->handshake);
+  }
+
+  return NOISE_ACTION_NONE;
 }
