@@ -1,0 +1,3 @@
+[submodule "external/noise-c"]
+	path = external/noise-c
+	url = https://github.com/rweather/noise-c.git
