@@ -9,6 +9,7 @@
  */
 
 #include <noise_mesh.h>
+#include "test_keys.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -127,7 +128,7 @@ static int handle_client(int client_fd)
   uint8_t buffer[65536];
   size_t buffer_len;
 
-  memset(server_key.data, 0x02, NOISE_MESH_KEY_LEN);
+  memcpy(server_key.data, server_private_key, NOISE_MESH_KEY_LEN);
 
   result = noise_mesh_session_responder_new(&session, &server_key);
   if (result != NOISE_MESH_OK) {
@@ -136,16 +137,23 @@ static int handle_client(int client_fd)
   }
 
   printf("Starting handshake...\n");
+  fflush(stdout);
 
   while (!noise_mesh_session_is_handshake_complete(session)) {
     NoiseMeshBuffer input;
     NoiseMeshOutputBuffer output;
+
+    printf("Waiting to receive message...\n");
+    fflush(stdout);
 
     buffer_len = sizeof(buffer);
     if (recv_message(client_fd, buffer, &buffer_len) < 0) {
       fprintf(stderr, "Failed to receive handshake message\n");
       break;
     }
+
+    printf("Received %zu bytes from network\n", buffer_len);
+    fflush(stdout);
 
     input.data = buffer;
     input.len = buffer_len;
@@ -156,7 +164,11 @@ static int handle_client(int client_fd)
       fprintf(stderr, "Handshake read failed: %d\n", result);
       break;
     }
-    printf("Received handshake message (%zu bytes)\n", buffer_len);
+    printf("Processed handshake message\n");
+
+    if (noise_mesh_session_is_handshake_complete(session)) {
+      break;
+    }
 
     output.data = buffer;
     output.capacity = sizeof(buffer);
@@ -178,11 +190,17 @@ static int handle_client(int client_fd)
 
   if (noise_mesh_session_is_handshake_complete(session)) {
     printf("Handshake complete!\n");
+    fflush(stdout);
 
     buffer_len = sizeof(buffer);
+    printf("Waiting for encrypted message from client...\n");
+    fflush(stdout);
     if (recv_message(client_fd, buffer, &buffer_len) < 0) {
       fprintf(stderr, "Failed to receive message\n");
     } else {
+      printf("Received %zu bytes from network\n", buffer_len);
+      fflush(stdout);
+
       NoiseMeshBuffer encrypted;
       NoiseMeshOutputBuffer decrypted;
 
@@ -195,6 +213,7 @@ static int handle_client(int client_fd)
 
       result = noise_mesh_session_transport_read(session, &encrypted, &decrypted);
       if (result == NOISE_MESH_OK) {
+        printf("Decrypted %zu bytes\n", decrypted.len);
         printf("Received: %.*s\n", (int)decrypted.len, decrypted.data);
 
         const char *response = "Echo from Noise Mesh Server!";
@@ -210,8 +229,14 @@ static int handle_client(int client_fd)
 
         result = noise_mesh_session_transport_write(session, &output, &plaintext);
         if (result == NOISE_MESH_OK) {
+          printf("Sending %zu bytes response\n", output.len);
           send_message(client_fd, buffer, output.len);
+          printf("Response sent\n");
+        } else {
+          fprintf(stderr, "Failed to encrypt response: %d\n", result);
         }
+      } else {
+        fprintf(stderr, "Failed to decrypt message: %d\n", result);
       }
     }
   }

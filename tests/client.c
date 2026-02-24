@@ -9,6 +9,7 @@
  */
 
 #include <noise_mesh.h>
+#include "test_keys.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -124,8 +125,8 @@ int main(int argc, char *argv[])
 
   printf("Connecting to %s:%d\n", host, port);
 
-  memset(client_key.data, 0x01, NOISE_MESH_KEY_LEN);
-  memset(server_pub.data, 0x02, NOISE_MESH_KEY_LEN);
+  memcpy(client_key.data, client_private_key, NOISE_MESH_KEY_LEN);
+  memcpy(server_pub.data, server_public_key, NOISE_MESH_KEY_LEN);
 
   result = noise_mesh_session_initiator_new(&session, &client_key, &server_pub);
   if (result != NOISE_MESH_OK) {
